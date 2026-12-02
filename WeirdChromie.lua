@@ -328,6 +328,15 @@ local gossip_skip_by_npc = {
     insult = "^Insult Coren Direbrew",   -- 11387/0
     fight  = "^Fight",                  -- 11388/0
   },
+  -- Hallow's End: SM Graveyard shrine (game object; UnitName("npc") is its name).
+  ["Pumpkin Shrine"] = {
+    horseman = "^Call the Headless Horseman",
+  },
+  -- Ulduar: Flame Leviathan hard mode (creature 33686, menu 10366). The
+  -- "Confirmed." page (10477) is left for the player to click.
+  ["Lore Keeper of Norgannon"] = {
+    hard_mode = "^Activate secondary defensive systems",
+  },
   -- Storm Peaks K3: vendor option sits beside "Tell me about demolishers."
   ["Demolisher Engineer Blastwrench"] = {
     browse = "^I want to browse your goods",
