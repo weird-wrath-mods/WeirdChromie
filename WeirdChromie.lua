@@ -834,6 +834,14 @@ local function handle_ui_error(msg)
   if IsMounted() then Dismount() end
 end
 
+-- Forward declarations so the event handler (ADDON_LOADED restores the drake
+-- button) and the options panel's checkbox callbacks can reach into the
+-- drake-button section defined further down.
+local update_drake_button
+local apply_drake_position
+local apply_skytalon_override
+local clear_skytalon_override
+
 local WeirdChromie = CreateFrame("Frame", "WeirdChromie")
 WeirdChromie:RegisterEvent("ADDON_LOADED")
 WeirdChromie:RegisterEvent("GOSSIP_SHOW")
@@ -1037,12 +1045,6 @@ ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL_NOTICE", channel_notice_filter
 ChatFrame_AddMessageEventFilter("CHAT_MSG_MONSTER_SAY", dalaran_npc_filter)
 ChatFrame_AddMessageEventFilter("CHAT_MSG_MONSTER_EMOTE", dalaran_npc_filter)
 
--- Forward declarations so the options panel's checkbox callbacks can
--- reach into the drake-button section defined further down.
-local update_drake_button
-local apply_drake_position
-local apply_skytalon_override
-local clear_skytalon_override
 
 ------------------------------
 -- Interface Options panel (Esc -> Interface -> AddOns -> WeirdChromie)
@@ -1504,7 +1506,18 @@ sync_drake_size()
 -- WeirdChromieDB.drake_pos and are applied after ADDON_LOADED.
 drakeBtn:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 
+-- The button is secure, so it cannot move in combat (a /reload mid-fight): place it when combat ends.
+local drakePosRetry = CreateFrame("Frame")
+drakePosRetry:SetScript("OnEvent", function(self)
+  self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+  apply_drake_position()
+end)
+
 apply_drake_position = function()
+  if InCombatLockdown() then
+    drakePosRetry:RegisterEvent("PLAYER_REGEN_ENABLED")
+    return
+  end
   drakeBtn:ClearAllPoints()
   local p = WeirdChromieDB and WeirdChromieDB.drake_pos
   if p and p.point then
@@ -1530,6 +1543,9 @@ drakeBtn:SetScript("OnDragStart", function(self)
 end)
 drakeBtn:SetScript("OnDragStop", function(self)
   self:StopMovingOrSizing()
+  -- StartMoving marks the frame user-placed, which makes the client keep its own copy in layout-local.txt;
+  -- drake_pos is the one source of truth, applied at ADDON_LOADED.
+  self:SetUserPlaced(false)
   save_drake_position()
 end)
 
